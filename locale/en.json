@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Keep awake",
+    "description": "Prevents idle sleep, display power-off, and the lock screen while DeepSeek Harness is working.",
+    "detail": "docs/DETAIL.md"
+  }
+}

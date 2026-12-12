@@ -1,0 +1,6 @@
+# The row id doubles as the bare package name so the bundle's browser half
+# (client.js) attaches to this row and its configuration page exists while the
+# row runs.
+- insert:
+    - id: dsh-keep-awake
+      name: dsh-keep-awake
