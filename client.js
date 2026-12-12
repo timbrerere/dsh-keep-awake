@@ -34,6 +34,13 @@ window.__ModuleLoader__.load({
       modeAlwaysDesc: 'DSH 运行期间一直保持唤醒，包括空闲时。',
       keepDisplayLabel: '同时保持显示器常亮',
       keepDisplayHelp: '关闭后只阻止系统休眠，显示器仍可按设定时间关闭。',
+      activeHoursLabel: '保持时段（24 小时制）',
+      activeHoursHelp: '留空表示全天；例如 08:00-23:00，跨午夜写 22:00-06:00。格式不对时按全天处理并记一条警告。',
+      activeHoursPlaceholder: '例如 08:00-23:00',
+      acOnlyLabel: '只在接电源时保持',
+      acOnlyHelp: '检测到正在用电池时不持有，适合笔记本外出时省电。电源状态读不到时按交流电处理。',
+      batteryFloorLabel: '电量下限（%）',
+      batteryFloorHelp: '电量降到这个值或更低时不再保持；填 0 关闭这条规则。电源状态最多每 60 秒采样一次，且只在需要保持时采样。',
       saveFailed: '保存失败，配置没有改变。请重试。',
       limits: '系统策略强制锁屏（如域策略的"计算机不活动限制"）时无法阻止；配置文件修改立即生效，无需重启 DSH。',
     }
@@ -52,6 +59,13 @@ window.__ModuleLoader__.load({
       modeAlwaysDesc: 'Stays awake for as long as DSH runs, including idle time.',
       keepDisplayLabel: 'Keep the display on too',
       keepDisplayHelp: 'When off, only idle sleep is blocked and the display may still power off on schedule.',
+      activeHoursLabel: 'Active hours (24-hour clock)',
+      activeHoursHelp: 'Leave empty for all day, for example 08:00-23:00, or 22:00-06:00 across midnight. An unreadable value is treated as all day and logged once.',
+      activeHoursPlaceholder: 'for example 08:00-23:00',
+      acOnlyLabel: 'Only hold while on AC power',
+      acOnlyHelp: 'Do not hold while the machine runs on battery, which is useful on a laptop away from a socket. An unreadable power state is treated as AC.',
+      batteryFloorLabel: 'Battery floor (%)',
+      batteryFloorHelp: 'Stop holding at or below this charge; 0 disables the rule. The power state is sampled at most every 60 seconds, and only while a hold is wanted.',
       saveFailed: 'Saving failed and the configuration did not change. Try again.',
       limits: 'A forced lock from system policy (for example a domain "machine inactivity limit") cannot be prevented. Configuration changes apply immediately without restarting DSH.',
     }
@@ -71,6 +85,11 @@ window.__ModuleLoader__.load({
       ".dska-option-title{font-weight:500}",
       ".dska-option-desc{color:var(--dsw-alias-label-tertiary)}",
       ".dska-toggle{display:flex;align-items:center;gap:8px;cursor:pointer}",
+      ".dska-field{display:flex;flex-direction:column;gap:5px}",
+      ".dska-field-label{font-weight:500}",
+      ".dska-input{width:100%;box-sizing:border-box;padding:6px 9px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:7px;background:transparent;color:inherit;font:inherit}",
+      ".dska-input:focus{outline:none;border-color:var(--dsw-alias-state-business-primary)}",
+      ".dska-input:disabled{opacity:.55;cursor:not-allowed}",
       ".dska-note{margin:0;color:var(--dsw-alias-label-tertiary);font-size:12px}",
       ".dska-error{margin:0;color:var(--dsw-alias-state-error-primary);font-size:12px}",
       ".dska-summary{color:inherit}",
@@ -105,6 +124,80 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Render a text setting that commits on blur or Enter, so typing a value
+     * does not write the configuration once per keystroke.
+     * @param props - label, help, current value, and the commit callback.
+     * @returns the labelled input.
+     */
+    function TextField(props) {
+      const { label, help, placeholder, value, disabled, onCommit } = props
+      const [draft, setDraft] = React.useState(value)
+      React.useEffect(() => { setDraft(value) }, [value])
+      const commit = () => {
+        if (draft !== value) onCommit(draft)
+      }
+      return h('label', { className: 'dska-field' },
+        h('span', { className: 'dska-field-label' }, label),
+        h('input', {
+          className: 'dska-input',
+          type: 'text',
+          value: draft,
+          placeholder,
+          disabled,
+          onChange: event => { setDraft(event.target.value) },
+          onBlur: commit,
+          onKeyDown: (event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              commit()
+            }
+          },
+        }),
+        h('span', { className: 'dska-hint' }, help))
+    }
+
+    /**
+     * Render a bounded integer setting committed on blur or Enter.
+     * @param props - label, help, current value, bounds, and the commit callback.
+     * @returns the labelled number input.
+     */
+    function NumberField(props) {
+      const { label, help, value, min, max, disabled, onCommit } = props
+      const asText = Number.isFinite(Number(value)) ? String(value) : ''
+      const [draft, setDraft] = React.useState(asText)
+      React.useEffect(() => { setDraft(asText) }, [asText])
+      const commit = () => {
+        const number = Number(draft)
+        if (!Number.isFinite(number)) {
+          setDraft(asText)
+          return
+        }
+        const clamped = Math.min(max, Math.max(min, Math.round(number)))
+        setDraft(String(clamped))
+        if (clamped !== Number(value)) onCommit(clamped)
+      }
+      return h('label', { className: 'dska-field' },
+        h('span', { className: 'dska-field-label' }, label),
+        h('input', {
+          className: 'dska-input',
+          type: 'number',
+          min,
+          max,
+          value: draft,
+          disabled,
+          onChange: event => { setDraft(event.target.value) },
+          onBlur: commit,
+          onKeyDown: (event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              commit()
+            }
+          },
+        }),
+        h('span', { className: 'dska-hint' }, help))
+    }
+
+    /**
      * Render the configuration page for the row.
      * @param props - locale translator, view kind, and the page's form handle.
      * @returns the settings card, or null when the page has nothing to show.
@@ -133,6 +226,9 @@ window.__ModuleLoader__.load({
       const value = snapshot.value ?? {}
       const mode = typeof value.mode === 'string' ? value.mode : 'working'
       const keepDisplay = value.keepDisplay !== false
+      const activeHours = typeof value.activeHours === 'string' ? value.activeHours : ''
+      const acOnly = value.acOnly === true
+      const batteryFloor = Number.isFinite(Number(value.batteryFloorPercent)) ? Number(value.batteryFloorPercent) : 20
       const disabled = snapshot.writable === false || pending
 
       const write = (patch) => {
@@ -170,6 +266,33 @@ window.__ModuleLoader__.load({
             h('span', null, t('keepDisplayLabel'))),
           h('p', { className: 'dska-note' }, t('keepDisplayHelp')),
           failed ? h('p', { className: 'dska-error', role: 'alert' }, t('saveFailed')) : null),
+        h('div', { className: 'dska-card' },
+          h(TextField, {
+            label: t('activeHoursLabel'),
+            help: t('activeHoursHelp'),
+            placeholder: t('activeHoursPlaceholder'),
+            value: activeHours,
+            disabled,
+            onCommit: next => { write({ activeHours: next }) },
+          }),
+          h('label', { className: 'dska-toggle' },
+            h('input', {
+              type: 'checkbox',
+              checked: acOnly,
+              disabled,
+              onChange: event => { write({ acOnly: event.target.checked }) },
+            }),
+            h('span', null, t('acOnlyLabel'))),
+          h('p', { className: 'dska-note' }, t('acOnlyHelp')),
+          h(NumberField, {
+            label: t('batteryFloorLabel'),
+            help: t('batteryFloorHelp'),
+            value: batteryFloor,
+            min: 0,
+            max: 100,
+            disabled,
+            onCommit: next => { write({ batteryFloorPercent: next }) },
+          })),
         h('p', { className: 'dska-note' }, t('limits')))
     }
 

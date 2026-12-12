@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "保持唤醒",
-    "description": "DeepSeek Harness 工作时阻止系统休眠、关闭显示器和锁屏。",
+    "description": "DeepSeek Harness 工作时阻止系统休眠、关闭显示器和锁屏；可感知后台任务、保持时段与电源状态，并向 Agent 提供状态、保持与释放工具。",
     "detail": "docs/DETAIL.md"
   }
 }

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Keep awake",
-    "description": "Prevents idle sleep, display power-off, and the lock screen while DeepSeek Harness is working.",
+    "description": "Prevents idle sleep, display power-off, and the lock screen while DeepSeek Harness is working. It also respects background jobs, active hours, and AC/battery state, and exposes status, hold, and release tools to the Agent.",
     "detail": "docs/DETAIL.md"
   }
 }
